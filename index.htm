@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring Physics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #fff5f0 100%);
+            min-height: 100vh;
+            color: #1a1a1a;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #ff6b35;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 20px rgba(255, 107, 53, 0.08);
+            border: 1px solid rgba(255, 107, 53, 0.1);
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .control-input {
+            width: 100%;
+            height: 40px;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            padding: 0 0.75rem;
+            font-size: 0.9rem;
+            transition: border-color 0.2s ease;
+            background: white;
+        }
+
+        .control-input:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+
+        .play-button {
+            width: 100%;
+            height: 48px;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        .play-button:hover {
+            background: #e55a2b;
+            transform: translateY(-1px);
+        }
+
+        .play-button:active {
+            transform: translateY(0);
+        }
+
+        .visualization {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 20px rgba(255, 107, 53, 0.08);
+            border: 1px solid rgba(255, 107, 53, 0.1);
+        }
+
+        .viz-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .viz-section:last-child {
+            border-bottom: none;
+        }
+
+        .viz-title {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .canvas-wrapper {
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .stats {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 1rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .stat-label {
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-family: 'SF Mono', Monaco, monospace;
+            color: #ff6b35;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+
+        /* Subtle animations */
+        .controls, .visualization {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Spring Physics</h1>
+            <p>Explore simple harmonic motion with interactive controls</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="controls">
+                <div class="control-group">
+                    <label class="control-label">Amplitude</label>
+                    <input type="number" class="control-input" id="amplitude" value="1.0" min="0.1" max="2.5" step="0.1">
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Max Position</label>
+                    <input type="number" class="control-input" id="xm" value="1.0" min="0.1" max="2.5" step="0.1">
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Frequency</label>
+                    <input type="number" class="control-input" id="omega" value="3.14" min="1" max="10" step="0.1">
+                </div>
+
+                <button class="play-button" id="playBtn">Play Animation</button>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-section">
+                    <div class="viz-title">Spring Motion</div>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Position</span>
+                            <span class="stat-value" id="posValue">0.00</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Velocity</span>
+                            <span class="stat-value" id="velValue">0.00</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Time</span>
+                            <span class="stat-value" id="timeValue">0.0s</span>
+                        </div>
+                    </div>
+                    <div class="canvas-wrapper">
+                        <canvas id="springCanvas" width="500" height="300"></canvas>
+                    </div>
+                </div>
+
+                <div class="viz-section">
+                    <div class="viz-title">Wave Patterns</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="graphCanvas" width="500" height="250"></canvas>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #ff6b35;"></div>
+                            <span>Position</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #ff9500;"></div>
+                            <span>Velocity</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #ffb84d;"></div>
+                            <span>Acceleration</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Physics variables
+        let A = 1.0;
+        let Xm = 1.0;
+        let omega = Math.PI;
+        let phi = 0;
+        let time = 0;
+        let animationId;
+        let isAnimating = false;
+
+        // Canvas elements
+        const springCanvas = document.getElementById('springCanvas');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const springCtx = springCanvas.getContext('2d');
+        const graphCtx = graphCanvas.getContext('2d');
+
+        // Control elements
+        const amplitudeInput = document.getElementById('amplitude');
+        const xmInput = document.getElementById('xm');
+        const omegaInput = document.getElementById('omega');
+        const playBtn = document.getElementById('playBtn');
+
+        // Stats elements
+        const posValue = document.getElementById('posValue');
+        const velValue = document.getElementById('velValue');
+        const timeValue = document.getElementById('timeValue');
+
+        // Event listeners
+        amplitudeInput.addEventListener('input', updateValues);
+        xmInput.addEventListener('input', updateValues);
+        omegaInput.addEventListener('input', updateValues);
+        playBtn.addEventListener('click', toggleAnimation);
+
+        function updateValues() {
+            A = parseFloat(amplitudeInput.value);
+            Xm = parseFloat(xmInput.value);
+            omega = parseFloat(omegaInput.value);
+            
+            // Reset history when parameters change
+            positionHistory = [];
+            velocityHistory = [];
+            accelerationHistory = [];
+            timeHistory = [];
+            time = 0;
+            
+            if (!isAnimating) {
+                drawSpring();
+                drawGraph();
+            }
+        }
+
+        function drawSpring() {
+            const canvas = springCanvas;
+            const ctx = springCtx;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Clear canvas
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, width, height);
+
+            // Calculate current position
+            const x = Xm * Math.sin(omega * time + phi);
+            const displacement = (x / 2.5) * 80;
+            const velocity = Xm * omega * Math.cos(omega * time + phi);
+
+            // Update stats
+            posValue.textContent = x.toFixed(2);
+            velValue.textContent = velocity.toFixed(2);
+            timeValue.textContent = time.toFixed(1) + 's';
+
+            // Draw ceiling with label
+            ctx.fillStyle = '#ff6b35';
+            ctx.fillRect(0, 30, width, 8);
+            
+            // Ceiling label
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Fixed Support', width / 2, 25);
+
+            // Spring position
+            const springX = width / 2;
+            const springTop = 38;
+            const springBottom = 150 + displacement;
+
+            // Draw spring
+            ctx.strokeStyle = '#ff6b35';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(springX, springTop);
+
+            // Spring coils
+            const coilCount = Math.max(6, Math.floor(Math.abs(springBottom - springTop) / 15));
+            const coilHeight = (springBottom - springTop) / coilCount;
+            
+            for (let i = 0; i < coilCount; i++) {
+                const y = springTop + i * coilHeight;
+                const coilWidth = 20;
+                const side = i % 2 === 0 ? -1 : 1;
+                ctx.lineTo(springX + (coilWidth * side), y + coilHeight / 2);
+            }
+            ctx.lineTo(springX, springBottom);
+            ctx.stroke();
+
+            // Spring label
+            ctx.fillStyle = '#ff6b35';
+            ctx.font = '11px -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Spring', springX + 35, springTop + 40);
+
+            // Draw mass (simple circle)
+            ctx.fillStyle = '#ff6b35';
+            ctx.beginPath();
+            ctx.arc(springX, springBottom, 25, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Mass highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(springX - 8, springBottom - 8, 8, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Mass label with value
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 11px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Mass', springX, springBottom + 45);
+            ctx.fillText(`m = 1 kg`, springX, springBottom + 58);
+
+            // Equilibrium line with labels
+            ctx.strokeStyle = 'rgba(255, 107, 53, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(100, 150);
+            ctx.lineTo(width - 100, 150);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Equilibrium position label
+            ctx.fillStyle = '#ff6b35';
+            ctx.font = '11px -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Equilibrium (x = 0)', 110, 145);
+
+            // Position measurement with arrow
+            if (Math.abs(displacement) > 5) {
+                // Vertical measurement line
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(springX - 60, 150);
+                ctx.lineTo(springX - 60, springBottom);
+                ctx.stroke();
+
+                // Arrow heads
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                // Top arrow
+                ctx.moveTo(springX - 60, 150);
+                ctx.lineTo(springX - 65, 155);
+                ctx.lineTo(springX - 55, 155);
+                ctx.fill();
+                
+                // Bottom arrow
+                ctx.beginPath();
+                ctx.moveTo(springX - 60, springBottom);
+                ctx.lineTo(springX - 65, springBottom - 5);
+                ctx.lineTo(springX - 55, springBottom - 5);
+                ctx.fill();
+
+                // Position value
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 11px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                const midY = (150 + springBottom) / 2;
+                ctx.fillText(`x = ${x.toFixed(2)}m`, springX - 60, midY - 10);
+                
+                // Direction indicator
+                if (x > 0) {
+                    ctx.fillText('↓ Down', springX - 60, midY + 5);
+                } else {
+                    ctx.fillText('↑ Up', springX - 60, midY + 5);
+                }
+            }
+
+            // Velocity indicator
+            if (Math.abs(velocity) > 0.1) {
+                const arrowLength = Math.min(Math.abs(velocity) * 10, 40);
+                const arrowStartX = springX + 50;
+                
+                ctx.strokeStyle = '#ff9500';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                
+                if (velocity > 0) {
+                    // Downward arrow
+                    ctx.moveTo(arrowStartX, springBottom - arrowLength/2);
+                    ctx.lineTo(arrowStartX, springBottom + arrowLength/2);
+                    // Arrow head
+                    ctx.lineTo(arrowStartX - 4, springBottom + arrowLength/2 - 6);
+                    ctx.moveTo(arrowStartX, springBottom + arrowLength/2);
+                    ctx.lineTo(arrowStartX + 4, springBottom + arrowLength/2 - 6);
+                } else {
+                    // Upward arrow
+                    ctx.moveTo(arrowStartX, springBottom + arrowLength/2);
+                    ctx.lineTo(arrowStartX, springBottom - arrowLength/2);
+                    // Arrow head
+                    ctx.lineTo(arrowStartX - 4, springBottom - arrowLength/2 + 6);
+                    ctx.moveTo(arrowStartX, springBottom - arrowLength/2);
+                    ctx.lineTo(arrowStartX + 4, springBottom - arrowLength/2 + 6);
+                }
+                ctx.stroke();
+
+                // Velocity label
+                ctx.fillStyle = '#ff9500';
+                ctx.font = 'bold 10px -apple-system, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`v = ${velocity.toFixed(2)} m/s`, arrowStartX + 15, springBottom - 5);
+                ctx.fillText('Velocity', arrowStartX + 15, springBottom + 8);
+            }
+
+            // Scale reference
+            ctx.fillStyle = '#666';
+            ctx.font = '10px -apple-system, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('Scale: 1 unit = 80 pixels', width - 20, height - 10);
+        }
+
+        // History arrays to store wave data
+        const maxHistoryPoints = 300;
+        let positionHistory = [];
+        let velocityHistory = [];
+        let accelerationHistory = [];
+        let timeHistory = [];
+
+        function drawGraph() {
+            const canvas = graphCanvas;
+            const ctx = graphCtx;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Clear canvas
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, width, height);
+
+            // Calculate current values
+            const currentPos = Xm * Math.sin(omega * time + phi);
+            const currentVel = Xm * omega * Math.cos(omega * time + phi);
+            const currentAcc = -Xm * omega * omega * Math.sin(omega * time + phi);
+
+            // Add current values to history
+            positionHistory.push(currentPos);
+            velocityHistory.push(currentVel);
+            accelerationHistory.push(currentAcc);
+            timeHistory.push(time);
+
+            // Keep history within limits
+            if (positionHistory.length > maxHistoryPoints) {
+                positionHistory.shift();
+                velocityHistory.shift();
+                accelerationHistory.shift();
+                timeHistory.shift();
+            }
+
+            // Draw axes with labels
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            // X-axis
+            ctx.moveTo(50, height / 2);
+            ctx.lineTo(width - 30, height / 2);
+            // Y-axis
+            ctx.moveTo(50, 20);
+            ctx.lineTo(50, height - 20);
+            ctx.stroke();
+
+            // Axis labels
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Time →', width - 60, height / 2 + 20);
+            
+            ctx.save();
+            ctx.translate(25, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Value', 0, 0);
+            ctx.restore();
+
+            // Y-axis scale markings
+            const maxValue = Math.max(2.5, Xm, Xm * omega);
+            const scaleStep = maxValue / 3;
+            
+            ctx.font = '10px -apple-system, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#666';
+            
+            // Positive scale
+            for (let i = 1; i <= 3; i++) {
+                const value = i * scaleStep;
+                const y = height / 2 - (value / 2.5) * 60;
+                
+                // Scale line
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(45, y);
+                ctx.lineTo(width - 30, y);
+                ctx.stroke();
+                
+                // Scale label
+                ctx.fillText(`+${value.toFixed(1)}`, 43, y + 4);
+            }
+            
+            // Negative scale
+            for (let i = 1; i <= 3; i++) {
+                const value = i * scaleStep;
+                const y = height / 2 + (value / 2.5) * 60;
+                
+                // Scale line
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(45, y);
+                ctx.lineTo(width - 30, y);
+                ctx.stroke();
+                
+                // Scale label
+                ctx.fillText(`-${value.toFixed(1)}`, 43, y + 4);
+            }
+            
+            // Zero line emphasis
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, height / 2);
+            ctx.lineTo(width - 30, height / 2);
+            ctx.stroke();
+            ctx.fillText('0', 43, height / 2 + 4);
+
+            // Only draw if we have enough history points
+            if (positionHistory.length > 1) {
+                const graphWidth = width - 80;
+                const pointSpacing = graphWidth / (maxHistoryPoints - 1);
+
+                // Position curve (moving)
+                ctx.strokeStyle = '#ff6b35';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < positionHistory.length; i++) {
+                    const x = 50 + i * pointSpacing;
+                    const y = height / 2 - (positionHistory[i] / 2.5) * 60;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+
+                // Velocity curve (moving)
+                ctx.strokeStyle = '#ff9500';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < velocityHistory.length; i++) {
+                    const x = 50 + i * pointSpacing;
+                    const y = height / 2 - (velocityHistory[i] / (2.5 * omega)) * 60;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+
+                // Acceleration curve (moving)
+                ctx.strokeStyle = '#ffb84d';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < accelerationHistory.length; i++) {
+                    const x = 50 + i * pointSpacing;
+                    const y = height / 2 - (accelerationHistory[i] / (2.5 * omega * omega)) * 60;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+
+                // Current point indicators with labels
+                const currentX = 50 + (positionHistory.length - 1) * pointSpacing;
+                
+                // Position point and label
+                ctx.fillStyle = '#ff6b35';
+                ctx.beginPath();
+                const posY = height / 2 - (currentPos / 2.5) * 60;
+                ctx.arc(currentX, posY, 4, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Position value label
+                if (positionHistory.length > 10) {
+                    ctx.font = 'bold 10px -apple-system, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${currentPos.toFixed(2)}`, currentX + 8, posY - 5);
+                }
+
+                // Velocity point and label
+                ctx.fillStyle = '#ff9500';
+                ctx.beginPath();
+                const velY = height / 2 - (currentVel / (2.5 * omega)) * 60;
+                ctx.arc(currentX, velY, 3, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                if (positionHistory.length > 20) {
+                    ctx.font = '10px -apple-system, sans-serif';
+                    ctx.fillText(`${currentVel.toFixed(2)}`, currentX + 8, velY - 5);
+                }
+
+                // Acceleration point and label
+                ctx.fillStyle = '#ffb84d';
+                ctx.beginPath();
+                const accY = height / 2 - (currentAcc / (2.5 * omega * omega)) * 60;
+                ctx.arc(currentX, accY, 3, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                if (positionHistory.length > 30) {
+                    ctx.font = '10px -apple-system, sans-serif';
+                    ctx.fillText(`${currentAcc.toFixed(2)}`, currentX + 8, accY + 15);
+                }
+
+                // Moving time indicator line with time labels
+                ctx.strokeStyle = 'rgba(255, 107, 53, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(currentX, 20);
+                ctx.lineTo(currentX, height - 20);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Time label at bottom
+                ctx.fillStyle = '#ff6b35';
+                ctx.font = 'bold 10px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`t = ${time.toFixed(1)}s`, currentX, height - 5);
+            }
+            
+            // Wave equation display
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 11px -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Position: x(t) = ${Xm.toFixed(1)} × sin(${omega.toFixed(1)}t)`, 60, 15);
+            
+            // Current values display in top right
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ff6b35';
+            ctx.fillText(`Position: ${currentPos.toFixed(2)} m`, width - 10, 25);
+            ctx.fillStyle = '#ff9500';
+            ctx.fillText(`Velocity: ${currentVel.toFixed(2)} m/s`, width - 10, 37);
+            ctx.fillStyle = '#ffb84d';
+            ctx.fillText(`Acceleration: ${currentAcc.toFixed(2)} m/s²`, width - 10, 49);
+        }
+
+        function animate() {
+            time += 0.05;
+            drawSpring();
+            drawGraph();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function toggleAnimation() {
+            if (isAnimating) {
+                cancelAnimationFrame(animationId);
+                isAnimating = false;
+                playBtn.textContent = 'Play Animation';
+            } else {
+                isAnimating = true;
+                playBtn.textContent = 'Pause Animation';
+                // Reset history when starting new animation
+                if (positionHistory.length === 0) {
+                    time = 0;
+                }
+                animate();
+            }
+        }
+
+        // Initialize
+        drawSpring();
+        drawGraph();
+    </script>
+</body>
+</html>
